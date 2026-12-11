@@ -1,0 +1,68 @@
+
+name: Deploy Apps Script
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps-script/**"
+      - ".github/workflows/deploy-apps-script.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configure clasp authentication
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          CLASP_SCRIPT_ID: ${{ vars.CLASP_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Missing CLASPRC_JSON secret"
+            exit 1
+          fi
+
+          if [ -z "$CLASP_SCRIPT_ID" ]; then
+            echo "::error::Missing CLASP_SCRIPT_ID variable"
+            exit 1
+          fi
+
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+
+          printf '{"scriptId":"%s","rootDir":"apps-script"}\n' \
+            "$CLASP_SCRIPT_ID" > .clasp.json
+
+      - name: Install clasp
+        run: npm install --global @google/clasp
+
+      - name: Push code to Apps Script
+        run: clasp push --force
+
+      - name: Update existing deployment
+        env:
+          CLASP_DEPLOYMENT_ID: ${{ vars.CLASP_DEPLOYMENT_ID }}
+        run: |
+          if [ -z "$CLASP_DEPLOYMENT_ID" ]; then
+            echo "::error::Missing CLASP_DEPLOYMENT_ID variable"
+            exit 1
+          fi
+
+          clasp create-deployment \
+            --deploymentId "$CLASP_DEPLOYMENT_ID" \
+            --description "GitHub Actions ${GITHUB_SHA::7}"
