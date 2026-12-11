@@ -17,7 +17,6 @@ export default function CollectionNav({ current }) {
           >
             <span className="pill-emoji">{c.emoji}</span>
             <span>{c.short}</span>
-            {c.locked && <span className="pill-lock">🔒</span>}
           </NavLink>
         );
       })}

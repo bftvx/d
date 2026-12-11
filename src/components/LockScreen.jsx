@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PAGE_PASSWORD } from "../api";
 
-export default function LockScreen({ collection, onUnlock }) {
+export default function LockScreen({ onUnlock, title = "This site is locked" }) {
   const [pw, setPw] = useState("");
   const [shake, setShake] = useState(false);
 
@@ -17,11 +17,14 @@ export default function LockScreen({ collection, onUnlock }) {
   }
 
   return (
-    <div className="lock-screen">
+    <div className="lock-screen lock-screen--full">
       <div className={"lock-box" + (shake ? " shake" : "")}>
         <div className="lock-icon">🔒</div>
-        <h2>{collection.title} is locked</h2>
-        <p className="muted">Enter the password to continue.</p>
+        <h2>{title}</h2>
+        <p className="muted">
+          Enter the password to open the site. You only need to do this once per
+          visit.
+        </p>
         <form onSubmit={submit}>
           <input
             type="password"

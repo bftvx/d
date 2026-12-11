@@ -11,17 +11,11 @@ import {
 import CollectionNav from "../components/CollectionNav";
 import AddVideoForm from "../components/AddVideoForm";
 import VideoCard from "../components/VideoCard";
-import LockScreen from "../components/LockScreen";
 
 export default function CollectionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const collection = getCollection(id);
-
-  // The original site locked only the Asian collection (session-wide).
-  const [unlocked, setUnlocked] = useState(
-    () => sessionStorage.getItem("unlocked") === "yes",
-  );
 
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,17 +28,9 @@ export default function CollectionPage() {
   const abortRef = useRef(null);
   const requestIdRef = useRef(0);
 
-  const isLocked = collection.locked && !unlocked;
-
   const load = useCallback(async () => {
     abortRef.current?.abort();
     const requestId = ++requestIdRef.current;
-
-    if (isLocked) {
-      setVideos([]);
-      setLoading(false);
-      return;
-    }
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -66,7 +52,7 @@ export default function CollectionPage() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [collection.id, isLocked]);
+  }, [collection.id]);
 
   useEffect(() => {
     document.title = collection.title;
@@ -79,11 +65,6 @@ export default function CollectionPage() {
     load();
     return () => abortRef.current?.abort();
   }, [load]);
-
-  function unlock() {
-    sessionStorage.setItem("unlocked", "yes");
-    setUnlocked(true);
-  }
 
   async function handleAdd(payload) {
     setSubmitting(true);
@@ -120,15 +101,6 @@ export default function CollectionPage() {
     const others = COLLECTIONS.filter((c) => c.id !== collection.id);
     const pick = others[Math.floor(Math.random() * others.length)];
     navigate(`/collection/${encodeURIComponent(pick.id)}`);
-  }
-
-  if (isLocked) {
-    return (
-      <div className="page" style={{ "--accent": collection.accent }}>
-        <Hero collection={collection} count={null} />
-        <LockScreen collection={collection} onUnlock={unlock} />
-      </div>
-    );
   }
 
   const filtered = query
@@ -232,11 +204,9 @@ function Hero({ collection, count }) {
         <span className="hero-badge">{collection.emoji} Collection</span>
         <h1>{collection.title}</h1>
         <p className="hero-sub">
-          {count === null
-            ? "Enter the password to reveal this collection."
-            : count === 0
-              ? "Your personal video library awaits its first entry."
-              : `${count} ${count === 1 ? "video" : "videos"} saved in this collection.`}
+          {count === 0
+            ? "Your personal video library awaits its first entry."
+            : `${count} ${count === 1 ? "video" : "videos"} saved in this collection.`}
         </p>
       </div>
     </header>

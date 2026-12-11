@@ -15,7 +15,6 @@ export const COLLECTIONS = [
     short: "Asian",
     emoji: "🌏",
     accent: "#6366f1",
-    locked: true,
   },
   {
     id: "Indian",
@@ -23,7 +22,6 @@ export const COLLECTIONS = [
     short: "Indian",
     emoji: "🇮🇳",
     accent: "#f59e0b",
-    locked: false,
   },
   {
     id: "Jap",
@@ -31,7 +29,6 @@ export const COLLECTIONS = [
     short: "Japanese",
     emoji: "🗾",
     accent: "#ec4899",
-    locked: false,
   },
   {
     id: "Western",
@@ -39,7 +36,6 @@ export const COLLECTIONS = [
     short: "Western",
     emoji: "🌎",
     accent: "#22d3ee",
-    locked: false,
   },
   {
     id: "others",
@@ -47,7 +43,6 @@ export const COLLECTIONS = [
     short: "Others",
     emoji: "📦",
     accent: "#a3e635",
-    locked: false,
   },
 ];
 
