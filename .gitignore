@@ -5,3 +5,8 @@ dist/
 qa-*.mjs
 shot-*.png
 .DS_Store
+
+# Apps Script tooling (clasp) — credentials must never be committed
+.clasprc.json
+.clasp.json
+.deployment-id
