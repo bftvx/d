@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   COLLECTIONS,
@@ -20,7 +20,7 @@ export default function CollectionPage() {
 
   // The original site locked only the Asian collection (session-wide).
   const [unlocked, setUnlocked] = useState(
-    () => sessionStorage.getItem("unlocked") === "yes"
+    () => sessionStorage.getItem("unlocked") === "yes",
   );
 
   const [videos, setVideos] = useState([]);
@@ -29,20 +29,42 @@ export default function CollectionPage() {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
 
+  // Lets a newer load cancel an older one, and keeps late responses from an
+  // older collection out of the current one.
+  const abortRef = useRef(null);
+  const requestIdRef = useRef(0);
+
   const isLocked = collection.locked && !unlocked;
 
   const load = useCallback(async () => {
-    if (isLocked) return;
+    abortRef.current?.abort();
+    const requestId = ++requestIdRef.current;
+
+    if (isLocked) {
+      setVideos([]);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     setLoadError("");
     try {
-      const rows = await fetchVideos(collection.id);
+      const rows = await fetchVideos(collection.id, {
+        signal: controller.signal,
+      });
+      if (requestId !== requestIdRef.current) return; // stale response
       setVideos(rows);
     } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (requestId !== requestIdRef.current) return;
       console.error("LOAD ERROR:", err);
+      setVideos([]);
       setLoadError("Could not load videos. Check your connection and retry.");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, [collection.id, isLocked]);
 
@@ -52,7 +74,10 @@ export default function CollectionPage() {
 
   useEffect(() => {
     setQuery("");
+    setVideos([]); // never show the previous collection's cards
+    window.scrollTo({ top: 0 });
     load();
+    return () => abortRef.current?.abort();
   }, [load]);
 
   function unlock() {
@@ -71,11 +96,15 @@ export default function CollectionPage() {
   }
 
   async function handleRename(url, title) {
-    setVideos((prev) =>
-      prev.map((v) => (v.url === url ? { ...v, title } : v))
-    );
-    await renameTitle({ url, title, collection: collection.id });
-    load();
+    const previous = videos;
+    setVideos((prev) => prev.map((v) => (v.url === url ? { ...v, title } : v)));
+    try {
+      await renameTitle({ url, title, collection: collection.id });
+    } catch (err) {
+      console.error("RENAME ERROR:", err);
+      setVideos(previous); // put the old title back
+      alert("Could not rename that video.");
+    }
   }
 
   async function handleDelete(url) {
@@ -103,9 +132,7 @@ export default function CollectionPage() {
   }
 
   const filtered = query
-    ? videos.filter((v) =>
-        v.title.toLowerCase().includes(query.toLowerCase())
-      )
+    ? videos.filter((v) => v.title.toLowerCase().includes(query.toLowerCase()))
     : videos;
 
   return (
@@ -135,7 +162,11 @@ export default function CollectionPage() {
             <button type="button" className="btn-ghost" onClick={load}>
               ⟳ Refresh
             </button>
-            <button type="button" className="btn-ghost" onClick={randomCollection}>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={randomCollection}
+            >
               🎲 Surprise me
             </button>
           </div>
@@ -204,8 +235,8 @@ function Hero({ collection, count }) {
           {count === null
             ? "Enter the password to reveal this collection."
             : count === 0
-            ? "Your personal video library awaits its first entry."
-            : `${count} ${count === 1 ? "video" : "videos"} saved in this collection.`}
+              ? "Your personal video library awaits its first entry."
+              : `${count} ${count === 1 ? "video" : "videos"} saved in this collection.`}
         </p>
       </div>
     </header>

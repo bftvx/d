@@ -51,8 +51,23 @@ export const COLLECTIONS = [
   },
 ];
 
+// A sheet row is only kept if it actually belongs to this collection, so a
+// backend that ignores the filter can never leak another collection's videos.
+function normalize(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase();
+}
+
 export function getCollection(id) {
-  return COLLECTIONS.find((c) => c.id === id) || COLLECTIONS[0];
+  const wanted = normalize(id);
+  const found = COLLECTIONS.find(
+    (c) =>
+      normalize(c.id) === wanted ||
+      normalize(c.short) === wanted ||
+      normalize(c.title) === wanted,
+  );
+  return found || COLLECTIONS[0];
 }
 
 export function fileToBase64(file) {
@@ -65,14 +80,21 @@ export function fileToBase64(file) {
 }
 
 // Returns array of { url, title, image }
-export async function fetchVideos(collection) {
+export async function fetchVideos(collection, { signal } = {}) {
   const res = await fetch(
-    `${API_URL}?collection=${encodeURIComponent(collection)}`
+    `${API_URL}?collection=${encodeURIComponent(collection)}`,
+    { signal },
   );
   const data = await res.json();
 
   // Sheet columns: 0 = URL, 1 = Title, 2 = Created, 3 = Collection, 4 = Image
   const rows = data
+    .filter(
+      (row) =>
+        !row[3] ||
+        normalize(row[3]) === normalize(collection) ||
+        getCollection(row[3]).id === collection,
+    )
     .map((row) => ({
       url: row[0] || "",
       title: row[1] || "Untitled",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ImageDropZone from "./ImageDropZone";
 
 export default function AddVideoForm({ collection, submitting, onSubmit }) {
@@ -8,6 +8,15 @@ export default function AddVideoForm({ collection, submitting, onSubmit }) {
   const [preview, setPreview] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+
+  // A half-typed URL or image must not follow the user into another collection.
+  useEffect(() => {
+    setUrl("");
+    setTitle("");
+    setFile(null);
+    setPreview("");
+    setError("");
+  }, [collection.id]);
 
   function setImage(f) {
     setFile(f);
@@ -81,11 +90,7 @@ export default function AddVideoForm({ collection, submitting, onSubmit }) {
 
           {error && <p className="form-error">⚠️ {error}</p>}
 
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={submitting}
-          >
+          <button type="submit" className="btn-primary" disabled={submitting}>
             {submitting ? "⏳ Adding…" : `🚀 Add to ${collection.short}`}
           </button>
         </form>
