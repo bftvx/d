@@ -97,9 +97,7 @@ export async function fetchVideos(collection, { signal } = {}) {
     }))
     .filter((v) => v.url);
 
-  // The backend returns rows already sorted newest-first by their Created
-  // timestamp, so the order here is left exactly as received.
-  return rows;
+  return rows.reverse(); // newest first, same as original
 }
 
 export async function addVideo({ url, title, collection, imageFile }) {
