@@ -121,7 +121,12 @@ export async function addVideo({ url, title, collection, imageFile }) {
   if (result.status !== "added") {
     throw new Error(result.message || "Could not add video");
   }
-  return result;
+
+  return {
+    url,
+    title: payload.title,
+    image: result.image || "",
+  };
 }
 
 export async function deleteVideo({ url, collection }) {

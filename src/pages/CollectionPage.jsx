@@ -69,8 +69,13 @@ export default function CollectionPage() {
   async function handleAdd(payload) {
     setSubmitting(true);
     try {
-      await addVideo({ ...payload, collection: collection.id });
-      await load();
+      const added = await addVideo({ ...payload, collection: collection.id });
+      // Put the new card at the top straight away. Previously this called load(),
+      // which swapped the whole grid for skeletons; every existing card then
+      // re-mounted and replayed its staggered entry animation, so the list looked
+      // like it was shuffling. Existing cards now keep their place and only the
+      // new one animates in. A refresh is no longer needed to "fix" the order.
+      setVideos((prev) => [added, ...prev.filter((v) => v.url !== added.url)]);
     } finally {
       setSubmitting(false);
     }
