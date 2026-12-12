@@ -162,16 +162,6 @@ export function metaLabel(video) {
   return site && site !== displayTitle(video) ? site : "";
 }
 
-// Stable per-video hue so the placeholder art for one video is always the same
-// colour instead of changing on every render.
-export function accentForUrl(url) {
-  let hash = 0;
-  for (let i = 0; i < url.length; i++) {
-    hash = (hash * 31 + url.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash) % 360;
-}
-
 // Pull the Drive file id out of any of the URL shapes the sheet has accumulated
 // over time (lh3.googleusercontent.com/d/<id>, drive.google.com/thumbnail?id=<id>,
 // drive.google.com/file/d/<id>, /uc?id=<id>). Returns "" for non-Drive images.
