@@ -498,14 +498,20 @@ body::after {
 
 .video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 20px;
+  /* Narrower minimum: 16:9 covers at this width read well without the old
+     310px cards that made every row feel oversized. */
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
 }
 
+/* ============ CARD ============ */
 .video-card {
   --accent: #6366f1;
+  --card-hue: 220;
   position: relative;
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: linear-gradient(
@@ -539,45 +545,176 @@ body::after {
     color-mix(in srgb, var(--accent) 90%, transparent);
 }
 
+/* 16:9 cover. Reserve the box so the grid never jumps while images load. */
 .preview {
   position: relative;
+  display: block;
   width: 100%;
-  height: 200px;
-  border-radius: 13px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
   overflow: hidden;
   background: #05050a;
+  isolation: isolate;
 }
 
-.preview iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
+/* Designed fallback: a per-video gradient, the site name, a play glyph.
+   Shown while the thumbnail loads and kept if it never arrives, so a card can
+   never be an empty black rectangle. */
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background:
+    radial-gradient(
+      120% 120% at 20% 0%,
+      hsl(var(--card-hue) 65% 42% / 0.85),
+      transparent 60%
+    ),
+    radial-gradient(
+      100% 100% at 90% 100%,
+      hsl(calc(var(--card-hue) + 55) 70% 35% / 0.75),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #14141f, #07070d);
+  transition: opacity 0.35s ease;
 }
 
+.placeholder.faded {
+  opacity: 0;
+}
+
+/* Blur-up: the image fades in from a soft blur once decoded. */
 .custom-image {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  cursor: pointer;
-  transition: transform 0.3s ease;
+  opacity: 0;
+  filter: blur(14px);
+  transform: scale(1.04);
+  transition:
+    opacity 0.45s ease,
+    filter 0.45s ease,
+    transform 0.6s ease;
 }
 
-.video-card:hover .custom-image {
-  transform: scale(1.04);
+.custom-image.loaded {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+/* Bottom scrim so the play badge and ribbon stay legible over any image. */
+.preview-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 45%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.play-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding-left: 2px;
+  border-radius: 50%;
+  color: #fff;
+  background: color-mix(in srgb, var(--accent) 85%, #000);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.video-card:hover .preview-scrim {
+  opacity: 1;
+}
+
+.video-card:hover .play-badge {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Hovering the preview lifts the image slightly instead of scaling the card. */
+.video-card:hover .custom-image.loaded {
+  transform: scale(1.05);
+}
+
+.new-ribbon {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0b0b12;
+  background: linear-gradient(135deg, #fff, #cfe0ff);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.9);
 }
 
 .card-body {
-  padding: 12px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 4px 2px;
 }
 
 .title {
   margin: 0;
-  text-align: center;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 650;
+  line-height: 1.3;
   color: var(--text);
   cursor: pointer;
   user-select: none;
+  /* Two lines, then ellipsis: long URL-derived titles stay readable. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Always reserve the line so every card in a grid row is the same height
+     and their action buttons line up, whether or not a site name is shown. */
+  min-height: 15px;
+}
+
+/* Single-column layout: there is no row to keep in step, so collapse the empty
+   line rather than leaving a gap under the title. */
+@media (max-width: 640px) {
+  .card-meta:has(> .meta-site:empty) {
+    display: none;
+  }
+}
+
+.meta-site {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -591,37 +728,36 @@ body::after {
   background: rgba(0, 0, 0, 0.4);
   color: var(--text);
   font-size: 14px;
-  text-align: center;
   outline: none;
 }
 
 .actions {
   display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .action-btn {
-  width: 38px;
-  height: 38px;
+  flex: 1;
+  height: 34px;
   display: inline-grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  font-size: 15px;
+  color: var(--muted);
   text-decoration: none;
   cursor: pointer;
   transition:
     background 0.16s ease,
     transform 0.16s ease,
-    border-color 0.16s ease;
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .action-btn:hover {
   transform: translateY(-2px);
+  color: var(--text);
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }

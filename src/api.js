@@ -74,6 +74,104 @@ export function fileToBase64(file) {
   });
 }
 
+// ---------------------------------------------------------
+// URL helpers
+// ---------------------------------------------------------
+
+// Sites that wrap a player behind their own domain. The label is more useful
+// than "example.com", so we name the known ones.
+const SITE_LABELS = {
+  youtu: "YouTube",
+  xhamster: "xHamster",
+  boyfriendtv: "BoyfriendTV",
+  streamtape: "StreamTape",
+  netfuck: "NetFuck",
+  igay69: "iGay69",
+};
+
+// "xhamster46.desi" -> "xHamster". Falls back to the registrable-ish name,
+// capitalised, so an unknown site still reads as a name and not a raw host.
+export function siteLabel(url) {
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+  const key = Object.keys(SITE_LABELS).find((k) => host.includes(k));
+  if (key) return SITE_LABELS[key];
+  const name = host.split(".")[0];
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : host;
+}
+
+// A missing title is common (the add form allows it). Rather than print a wall
+// of "Untitled", turn the URL's path into something readable:
+//   /watch/my-cool-video_x86f/ -> "My cool video"
+//   /rocket-01/               -> "Rocket 01"
+// Returns "" when there is nothing usable, and the card shows its site label.
+export function titleFromUrl(url) {
+  let pathname = "";
+  try {
+    pathname = new URL(url).pathname;
+  } catch {
+    return "";
+  }
+
+  const segment = pathname
+    .split("/")
+    .filter(Boolean)
+    // Skip segments that are clearly route words rather than titles.
+    .filter((s) => !/^(watch|video|videos|v|embed|player|view|p)$/i.test(s))
+    .pop();
+
+  if (!segment) return "";
+
+  const words = decodeURIComponent(segment)
+    // Strip file extensions and, before splitting, any long hex/base64 id glued
+    // to the end of the slug ("roomate-romance-x7f82a» -> "roomate-romance").
+    .replace(/\.(html?|php|aspx?|mp4)$/i, "")
+    .replace(/[_-][a-f0-9]{6,}$/i, "")
+    .replace(/[_-]+/g, " ")
+    // Drop any remaining id-looking fragments but keep short real words.
+    .split(" ")
+    .filter((w) => !/^[a-f0-9]{6,}$/i.test(w))
+    .join(" ")
+    .trim();
+
+  // Reject pure noise like "srjap" or "x86f9a2": no spaces and no real word
+  // shape, so the card falls back to the site name ("xHamster") instead.
+  if (!words || /^\d+$/.test(words)) return "";
+  if (!words.includes(" ") && words.replace(/\d+/g, "").length < 4) return "";
+
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// Real title if the sheet has one; otherwise a readable guess from the URL.
+export function displayTitle(video) {
+  const title = String(video.title || "").trim();
+  if (title && title.toLowerCase() !== "untitled") return title;
+  return titleFromUrl(video.url) || siteLabel(video.url) || "Untitled";
+}
+
+// The site name lives in exactly ONE place: the meta line under the title. It is
+// never also drawn inside the placeholder art, which duplicated it on cards whose
+// title falls back to the site name. Returns "" when the title already IS the
+// site name, so a card never reads "BoyfriendTV" twice.
+export function metaLabel(video) {
+  const site = siteLabel(video.url);
+  return site && site !== displayTitle(video) ? site : "";
+}
+
+// Stable per-video hue so the placeholder art for one video is always the same
+// colour instead of changing on every render.
+export function accentForUrl(url) {
+  let hash = 0;
+  for (let i = 0; i < url.length; i++) {
+    hash = (hash * 31 + url.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) % 360;
+}
+
 // Returns array of { url, title, image }
 export async function fetchVideos(collection, { signal } = {}) {
   const res = await fetch(
