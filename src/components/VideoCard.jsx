@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { DELETE_PASSWORD, accentForUrl, displayTitle, metaLabel } from "../api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  DELETE_PASSWORD,
+  IMAGE_REFERRER_POLICY,
+  accentForUrl,
+  displayTitle,
+  imageSources,
+  metaLabel,
+} from "../api";
 
 // Small inline icons. Emoji (▶️ ✏️ 🗑️) render as mismatched, coloured boxes on
 // different platforms; these stay crisp and inherit `currentColor`.
@@ -42,10 +49,10 @@ const IconTrash = () => (
   </svg>
 );
 
-// A video URL rendered as a card. Third-party player pages almost never allow
-// embedding (X-Frame-Options), so this never uses an iframe: it shows the saved
-// thumbnail when there is one, and otherwise a designed placeholder built from
-// the video's own URL. Clicking always opens the video in a new tab.
+// A video URL rendered as a card. The thumbnail is the whole point of the card:
+// a real still from the video is shown whenever one exists. The generated
+// gradient is a last-resort fallback, used only when there is no image at all or
+// every candidate URL fails, so a card is never an empty black rectangle.
 export default function VideoCard({
   video,
   index,
@@ -55,9 +62,14 @@ export default function VideoCard({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(video.title);
-  // "loading" -> "ready" | "broken"
+  // Candidate URLs for this video's still, most reliable first. Some stored
+  // formats fail while others for the same file succeed, so we walk the list.
+  const sources = useMemo(() => imageSources(video.image), [video.image]);
+  const [attempt, setAttempt] = useState(0);
+
+  // "loading" -> "ready" | "broken" (broken = every candidate failed)
   const [imageState, setImageState] = useState(
-    video.image ? "loading" : "none",
+    sources.length ? "loading" : "none",
   );
   const inputRef = useRef(null);
 
@@ -65,10 +77,18 @@ export default function VideoCard({
   const meta = metaLabel(video);
   const hue = accentForUrl(video.url);
 
-  // A new image on the same card (e.g. after a reload) must reset the fade-in.
+  // A new image on the same card (e.g. after a reload) starts from the top of
+  // the candidate list again.
   useEffect(() => {
-    setImageState(video.image ? "loading" : "none");
-  }, [video.image]);
+    setAttempt(0);
+    setImageState(sources.length ? "loading" : "none");
+  }, [sources]);
+
+  function handleImageError() {
+    // Try the next URL form before giving up and showing the gradient.
+    if (attempt + 1 < sources.length) setAttempt(attempt + 1);
+    else setImageState("broken");
+  }
 
   function commit() {
     setEditing(false);
@@ -87,7 +107,7 @@ export default function VideoCard({
     onDelete(video.url);
   }
 
-  const showImage = video.image && imageState !== "broken";
+  const showImage = sources.length > 0 && imageState !== "broken";
 
   return (
     <article
@@ -105,9 +125,8 @@ export default function VideoCard({
         rel="noreferrer"
         title={title}
       >
-        {/* Placeholder is always mounted: it shows while the image loads and
-            stays as the final artwork if the image never arrives. It is pure
-            art, no text: the site name lives only in the meta line below. */}
+        {/* Fallback art only: it is what remains when this video has no usable
+            still, so it must never cover a thumbnail that could load. */}
         <div
           className={"placeholder" + (imageState === "ready" ? " faded" : "")}
         />
@@ -117,11 +136,13 @@ export default function VideoCard({
             className={
               "custom-image" + (imageState === "ready" ? " loaded" : "")
             }
-            src={video.image}
+            src={sources[attempt]}
             alt=""
             loading="lazy"
+            decoding="async"
+            referrerPolicy={IMAGE_REFERRER_POLICY}
             onLoad={() => setImageState("ready")}
-            onError={() => setImageState("broken")}
+            onError={handleImageError}
           />
         )}
 
