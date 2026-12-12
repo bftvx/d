@@ -12,11 +12,29 @@ function doGet(e) {
 
   const rows = sheet.getDataRange().getValues().slice(1);
 
-  const filtered = rows.filter((row) => {
-    return String(row[3]) === String(collection);
-  });
+  const filtered = rows
+    .map((row, i) => ({ row, i }))
+    .filter(({ row }) => String(row[3]) === String(collection))
+    // Newest first. Sorting by the Created timestamp (not by sheet position)
+    // keeps the order stable no matter where the row physically landed, and
+    // the sheet index breaks ties so equal timestamps never shuffle.
+    .sort((a, b) => {
+      const diff = createdTime(b.row[2]) - createdTime(a.row[2]);
+      return diff !== 0 ? diff : b.i - a.i;
+    })
+    .map(({ row }) => row);
 
   return json(filtered);
+}
+
+// "Created" is written as a Date, but it comes back as a Date, a number, or a
+// string depending on how the cell is formatted. Normalise all three, and fall
+// back to the oldest possible time so unreadable values sink to the bottom.
+function createdTime(value) {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  const parsed = new Date(String(value)).getTime();
+  return isNaN(parsed) ? 0 : parsed;
 }
 
 /* =========================================================
@@ -210,8 +228,24 @@ function doPost(e) {
    GET / CREATE SHEET
    ========================================================= */
 
+// getActiveSpreadsheet() is null inside a web app, so the bound spreadsheet is
+// read from Script Properties instead (see README, One-time setup).
+function getSpreadsheetId() {
+  const id =
+    PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+
+  if (!id) {
+    throw new Error(
+      "SPREADSHEET_ID script property is missing. Add it in Apps Script: " +
+        "Project Settings -> Script Properties.",
+    );
+  }
+
+  return id;
+}
+
 function getSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(getSpreadsheetId());
 
   let sheet = ss.getSheetByName(SHEET_NAME);
 

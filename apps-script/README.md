@@ -9,13 +9,22 @@ Edit here, then push with `clasp` — no need to open the spreadsheet.
 
 | Request                                             | Does                                                      |
 | --------------------------------------------------- | --------------------------------------------------------- |
-| `GET ?collection=Indian`                            | Returns `[[url, title, created, collection, image], ...]` |
+| `GET ?collection=Indian`                            | Returns `[[url, title, created, collection, image], ...]`, newest first |
 | `POST {url, title, collection, imageData?}`         | Adds a row (+ uploads image to Drive)                     |
 | `POST {action:"delete", url, collection}`           | Deletes the row and trashes its image                     |
 | `POST {action:"rename", url, title, collection}`    | Renames                                                   |
 | `POST {action:"image", url, collection, imageData}` | Replaces the image                                        |
 
 Sheet `Videos`, columns: `URL | Title | Created | Collection | Image`.
+
+### Ordering
+
+`GET` sorts by the `Created` timestamp, newest first, and never by the row's
+position in the sheet. Sorting in the backend matters: `appendRow` does not
+guarantee the new row lands on the last line (an unapplied filter or a manual
+edit can put it in the middle), so returning rows in sheet order made a freshly
+added video appear out of place. Equal timestamps fall back to sheet order, so
+the list is deterministic across repeated loads.
 
 ## One-time setup
 
