@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DELETE_PASSWORD,
   IMAGE_REFERRER_POLICY,
-  accentForUrl,
   displayTitle,
   imageSources,
   metaLabel,
@@ -49,10 +48,8 @@ const IconTrash = () => (
   </svg>
 );
 
-// A video URL rendered as a card. The thumbnail is the whole point of the card:
-// a real still from the video is shown whenever one exists. The generated
-// gradient is a last-resort fallback, used only when there is no image at all or
-// every candidate URL fails, so a card is never an empty black rectangle.
+// A video card. If the video has a thumbnail it is shown; otherwise the video
+// itself is embedded and plays right here on the page, as it did before.
 export default function VideoCard({
   video,
   index,
@@ -67,27 +64,26 @@ export default function VideoCard({
   const sources = useMemo(() => imageSources(video.image), [video.image]);
   const [attempt, setAttempt] = useState(0);
 
-  // "loading" -> "ready" | "broken" (broken = every candidate failed)
+  // "loading" -> "ready" | "failed" (failed = no thumbnail, fall back to player)
   const [imageState, setImageState] = useState(
-    sources.length ? "loading" : "none",
+    sources.length ? "loading" : "failed",
   );
   const inputRef = useRef(null);
 
   const title = displayTitle(video);
   const meta = metaLabel(video);
-  const hue = accentForUrl(video.url);
 
   // A new image on the same card (e.g. after a reload) starts from the top of
   // the candidate list again.
   useEffect(() => {
     setAttempt(0);
-    setImageState(sources.length ? "loading" : "none");
+    setImageState(sources.length ? "loading" : "failed");
   }, [sources]);
 
   function handleImageError() {
-    // Try the next URL form before giving up and showing the gradient.
+    // Try the next URL form before giving up and embedding the player.
     if (attempt + 1 < sources.length) setAttempt(attempt + 1);
-    else setImageState("broken");
+    else setImageState("failed");
   }
 
   function commit() {
@@ -107,51 +103,50 @@ export default function VideoCard({
     onDelete(video.url);
   }
 
-  const showImage = sources.length > 0 && imageState !== "broken";
+  const showImage = imageState !== "failed";
 
   return (
     <article
       className="video-card"
       style={{
         "--accent": accent,
-        "--card-hue": hue,
         animationDelay: `${Math.min(index, 12) * 45}ms`,
       }}
     >
-      <a
-        className="preview"
-        href={video.url}
-        target="_blank"
-        rel="noreferrer"
-        title={title}
-      >
-        {/* Fallback art only: it is what remains when this video has no usable
-            still, so it must never cover a thumbnail that could load. */}
-        <div
-          className={"placeholder" + (imageState === "ready" ? " faded" : "")}
-        />
-
-        {showImage && (
+      <div className="preview">
+        {showImage ? (
           <img
             className={
               "custom-image" + (imageState === "ready" ? " loaded" : "")
             }
             src={sources[attempt]}
-            alt=""
+            alt={title}
             loading="lazy"
             decoding="async"
             referrerPolicy={IMAGE_REFERRER_POLICY}
+            onClick={() => window.open(video.url, "_blank")}
             onLoad={() => setImageState("ready")}
             onError={handleImageError}
           />
+        ) : (
+          <iframe
+            src={video.url}
+            title={title}
+            allowFullScreen
+            loading="lazy"
+          />
         )}
 
-        <span className="preview-scrim" aria-hidden="true" />
-        <span className="play-badge" aria-hidden="true">
-          <IconPlay />
-        </span>
+        {showImage && (
+          <>
+            <span className="preview-scrim" aria-hidden="true" />
+            <span className="play-badge" aria-hidden="true">
+              <IconPlay />
+            </span>
+          </>
+        )}
         {index === 0 && <span className="new-ribbon">New</span>}
-      </a>
+      </div>
 
       <div className="card-body">
         {editing ? (
