@@ -172,6 +172,36 @@ export function accentForUrl(url) {
   return Math.abs(hash) % 360;
 }
 
+// Pull the Drive file id out of any of the URL shapes the sheet has accumulated
+// over time (lh3.googleusercontent.com/d/<id>, drive.google.com/thumbnail?id=<id>,
+// drive.google.com/file/d/<id>, /uc?id=<id>). Returns "" for non-Drive images.
+export function driveFileId(imageUrl) {
+  const url = String(imageUrl || "");
+  if (!/googleusercontent\.com|drive\.google\.com/i.test(url)) return "";
+  const m = url.match(/\/d\/([\w-]{20,})/) || url.match(/[?&]id=([\w-]{20,})/);
+  return m ? m[1] : "";
+}
+
+// The few URL forms a Drive image can be requested in, most reliable first.
+// Stored rows mix these formats, and some forms fail for some files, so the
+// card walks the list until one renders.
+export function imageSources(imageUrl) {
+  const url = String(imageUrl || "");
+  if (!url) return [];
+  const id = driveFileId(url);
+  if (!id) return [url];
+  return [
+    `https://drive.google.com/thumbnail?id=${id}&sz=w640`,
+    `https://lh3.googleusercontent.com/d/${id}=w640`,
+    `https://drive.google.com/thumbnail?id=${id}&sz=w1200`,
+  ];
+}
+
+// Third-party image hosts often reject a request that carries our page as the
+// referrer, and Drive's thumbnail CDN does too. Sending no referrer makes the
+// same URL that fails in the browser succeed.
+export const IMAGE_REFERRER_POLICY = "no-referrer";
+
 // Returns array of { url, title, image }
 export async function fetchVideos(collection, { signal } = {}) {
   const res = await fetch(
