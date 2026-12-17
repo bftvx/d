@@ -18,6 +18,7 @@ import {
   entryTitle,
   hasSecretStore,
 } from "../lgSecrets";
+import { copyText, resolveLoginUrl } from "../lgLogin";
 
 // The LG page: a list of websites. "Add a video" is "Add a website"; cards keep
 // rename/delete. Clicking a card's play button calls `openSite`, which opens the
@@ -58,6 +59,10 @@ export default function LinksPage() {
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  // The login assistant for the card last opened: a small panel with the
+  // username and Copy user / Copy pass buttons (the page cannot fill another
+  // site's form, so this is the closest it gets).
+  const [helper, setHelper] = useState(null);
   const [unlocked, setUnlocked] = useState(
     () => sessionStorage.getItem("lg-unlocked") === "yes",
   );
@@ -155,25 +160,50 @@ export default function LinksPage() {
 
   function openSite(video) {
     const cred = credentials.get(video.url);
-    // window.open runs synchronously in the click so the popup blocker allows it.
+    // Open the site's login page when it is known (fetching a login-path probe
+    // takes time, so the tab opens on the site URL first and is navigated to the
+    // login page a moment later if one was found). The tab must open
+    // synchronously inside the click or the popup blocker eats it.
     const win = window.open(video.url, "_blank", "noopener,noreferrer");
     if (!cred) return;
 
-    const text = cred.password
-      ? `user: ${cred.username}\npass: ${cred.password}`
-      : cred.username;
+    if (cred.username) copyText(cred.username);
+    const userCopied = !!cred.username;
+    setHelper({
+      id: Date.now(),
+      url: video.url,
+      title: cardTitle(video, cred) || displayTitle(video),
+      user: cred.username || "",
+      hasPass: !!cred.password,
+      pass: cred.password || "",
+      userCopied,
+    });
+    setToast(null);
 
-    // Clipboard write is async and may need permission; the legacy fallback
-    // still copies inside the click's user activation.
-    const copied = copyToClipboard(text);
+    if (win) {
+      resolveLoginUrl(video.url).then((loginUrl) => {
+        if (loginUrl && loginUrl !== video.url) {
+          try {
+            win.location.replace(loginUrl);
+          } catch {
+            // Some browsers do not let a page navigate a noopener tab it
+            // opened; the user still lands on the site and can click Log in.
+          }
+        }
+      });
+    }
+  }
+
+  function copyField(field) {
+    const value = field === "user" ? helper.user : helper.pass;
+    const copied = copyText(value);
+    setHelper((h) => (h ? { ...h, copiedField: copied ? field : null } : h));
     setToast({
       id: Date.now(),
       ok: copied,
       text: copied
-        ? win
-          ? "Credential copied — paste it into the login tab."
-          : "Credential copied, but the tab was blocked — allow pop-ups for this site."
-        : "Could not copy the credential automatically.",
+        ? `${field === "user" ? "Username" : "Password"} copied — paste it into the login tab.`
+        : "Could not copy — select the value in the panel instead.",
     });
   }
 
@@ -266,6 +296,61 @@ export default function LinksPage() {
           </div>
         )}
 
+        {helper && (
+          <div
+            className="lg-login-helper"
+            role="region"
+            aria-label="Login helper"
+          >
+            <div className="lg-login-head">
+              <span className="lg-login-title">🔑 Login to {helper.title}</span>
+              <button
+                type="button"
+                className="lg-login-close"
+                aria-label="Close login helper"
+                onClick={() => setHelper(null)}
+              >
+                ✕
+              </button>
+            </div>
+            <p className="lg-login-note">
+              A browser page cannot sign in to another website for you. The
+              login page was opened in a new tab — use the buttons to fill it.
+            </p>
+            <div className="lg-login-row">
+              <span className="lg-login-label">Username</span>
+              <code className="lg-login-value">{helper.user || "—"}</code>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => copyField("user")}
+                disabled={!helper.user}
+              >
+                {helper.copiedField === "user" ? "✓ Copied" : "Copy user"}
+              </button>
+            </div>
+            <div className="lg-login-row">
+              <span className="lg-login-label">Password</span>
+              <code className="lg-login-value">
+                {helper.hasPass ? "••••••••" : "—"}
+              </code>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => copyField("pass")}
+                disabled={!helper.hasPass}
+              >
+                {helper.copiedField === "pass" ? "✓ Copied" : "Copy pass"}
+              </button>
+            </div>
+            <p className="lg-login-steps">
+              1. In the new tab, paste the <b>username</b> (Ctrl+V). 2. Click
+              <b> Copy pass</b> here, paste it into the password field, and
+              press Log in.
+            </p>
+          </div>
+        )}
+
         {loading ? (
           <div className="video-grid">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -341,38 +426,6 @@ function cardTitle(video, cred) {
   if (entry && entryTitle(entry)) return entryTitle(entry);
   if (cred && cred.title) return cred.title;
   return ""; // let api.displayTitle fall back to the URL
-}
-
-function copyToClipboard(text) {
-  // The modern API needs a secure context and can still reject; the legacy
-  // path uses execCommand on a hidden textarea and runs inside the click, so
-  // it keeps its user activation. Try legacy first only when there is no
-  // modern API to avoid briefly stealing the selection on every click.
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
-    return true;
-  }
-  return legacyCopy(text);
-}
-
-function legacyCopy(text) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.style.position = "fixed";
-  ta.style.top = "-1000px";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  } finally {
-    document.body.removeChild(ta);
-  }
-  return ok;
 }
 
 function Hero({ collection, count }) {

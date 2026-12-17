@@ -310,6 +310,115 @@ body::after {
   background: rgba(220, 38, 38, 0.22);
 }
 
+/* Login helper shown after opening a website card that has a credential. */
+.lg-login-helper {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    rgba(255, 255, 255, 0.02)
+  );
+  animation: rise 0.3s ease both;
+}
+
+.lg-login-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lg-login-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.lg-login-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.lg-login-close:hover {
+  color: var(--text);
+  background: var(--panel-strong);
+}
+
+.lg-login-note,
+.lg-login-steps {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.lg-login-steps {
+  margin-top: 10px;
+}
+
+.lg-login-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.lg-login-label {
+  width: 72px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lg-login-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.lg-login-row .btn-ghost {
+  padding: 8px 12px;
+}
+
+.lg-login-row .btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .lg-login-row {
+    flex-wrap: wrap;
+  }
+
+  .lg-login-label {
+    width: 100%;
+  }
+
+  .lg-login-value {
+    flex: 1 1 100%;
+  }
+}
+
 
 
 /* ============ ADD PANEL ============ */

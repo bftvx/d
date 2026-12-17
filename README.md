@@ -4,9 +4,9 @@ Video collections (Asian, Indian, Japanese, Western, Others) plus **LG**, a list
 
 ## LG — websites with credentials from GitHub Actions secrets
 
-The `LG` pill on the nav bar opens a page of website cards. Clicking a card opens the site (and, when a credential exists for it, copies the username/password to your clipboard and shows a "Credential copied — paste it into the login tab" toast).
+The `LG` pill on the nav bar opens a page of website cards. Clicking a card's ▶ button opens the site in a new tab. When a credential exists for that host, a **login helper** panel appears: it copies the **username** to the clipboard on the click (one Ctrl+V into the first field), offers **Copy user** / **Copy pass** buttons, and the new tab is steered to the site's login page (`/login`, `/signin`, … — whichever answers 200).
 
-A web page cannot type into another site's login form (cross-origin security), so the credential is copied to the clipboard rather than auto-filled. You paste it into the tab that opened.
+Why not fully automatic: a web page cannot type into another site's login form or set its session cookie (cross-origin security). The helper is the closest a static site can get — two pastes instead of typing the password.
 
 ### Where the credentials live
 
