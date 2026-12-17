@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/write-lg-secrets.mjs && vite",
     "secrets": "node scripts/write-lg-secrets.mjs",
-    "build": "node scripts/write-lg-secrets.mjs && vite build",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {

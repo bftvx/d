@@ -37,6 +37,10 @@ jobs:
           LG_CREDENTIALS: ${{ secrets.LG_CREDENTIALS || vars.LG_CREDENTIALS }}
           LG_SITES: ${{ secrets.LG_SITES || vars.LG_SITES }}
         run: node scripts/write-lg-secrets.mjs
+      # `vite build` does NOT run write-lg-secrets.mjs: that would re-run it in
+      # a step with no LG_CREDENTIALS and delete the file this step just wrote.
+      # Local `npm run build` is plain `vite build`; `npm run dev` writes (and on
+      # a missing secret removes) the generated file itself.
       - name: LG secrets status
         run: |
           if [ -z "${{ secrets.LG_CREDENTIALS || vars.LG_CREDENTIALS }}" ]; then

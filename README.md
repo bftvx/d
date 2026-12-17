@@ -34,12 +34,13 @@ Nothing secret is committed. The GitHub Pages workflow (`.github/workflows/deplo
 
    `LG_SITES` — optional, credential-less entries for the same list (same JSON shape, `url` and optional `title`).
 
-2. The **Generate LG secrets** step writes `src/lgSecrets.generated.js` (git-ignored) before `vite build`. The built bundle therefore contains the values, protected only by the LG lock screen and by whatever protects the Pages site — a private repo's Pages, or the site password. Rotate the secret and re-run the workflow to change a password.
+2. The **Generate LG secrets** step writes `src/lgSecrets.generated.js` (git-ignored) before `vite build`; `npm run build` is plain `vite build` and does not re-run the script (that would erase the file in a step without the env). The built bundle therefore contains the values, protected only by the LG lock screen and by whatever protects the Pages site — a private repo's Pages, or the site password. Rotate the secret and re-run the workflow to change a password.
 
 Locally, `npm run build` without the variables produces a build where LG cards are plain links. To test credentials locally without committing them:
 
 ```powershell
 $env:LG_CREDENTIALS = '[{"url":"https://example.com","user":"me","pass":"hunter2"}]'
+npm run secrets   # writes src/lgSecrets.generated.js
 npm run build     # then npm run preview
 Remove-Item Env:LG_CREDENTIALS
 ```
