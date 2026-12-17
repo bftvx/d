@@ -30,11 +30,23 @@ jobs:
       # LG page credentials come from repository Actions secrets and are written
       # into a generated, git-ignored module just for this build. Missing
       # secrets are fine: the LG page then opens sites as plain links.
+      # LG page credentials come from the Actions repository secret (or a
+      # repository variable, which is also accepted because it is easy to add
+      # the value there by mistake) and are written into a generated, git-ignored
+      # module just for this build. Missing values are fine: the LG page then
+      # opens sites as plain links, and the script prints a warning annotation.
       - name: Generate LG secrets
         env:
-          LG_CREDENTIALS: ${{ secrets.LG_CREDENTIALS }}
-          LG_SITES: ${{ secrets.LG_SITES }}
+          LG_CREDENTIALS: ${{ secrets.LG_CREDENTIALS || vars.LG_CREDENTIALS }}
+          LG_SITES: ${{ secrets.LG_SITES || vars.LG_SITES }}
         run: node scripts/write-lg-secrets.mjs
+      - name: LG secrets status
+        run: |
+          if [ -z "${{ secrets.LG_CREDENTIALS || vars.LG_CREDENTIALS }}" ]; then
+            echo "::warning title=LG credentials not visible to this job::LG_CREDENTIALS is empty here. Add it as a Repository secret (Settings > Secrets and variables > Actions > Repository secrets), not an Environment secret. The job that needs it is 'build'."
+          else
+            echo "LG_CREDENTIALS is set for this job."
+          fi
       - name: Build site
         run: npm run build
       - name: Upload Pages artifact

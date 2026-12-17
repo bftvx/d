@@ -16,6 +16,13 @@ const out = path.join(root, "src", "lgSecrets.generated.js");
 
 function parse(name) {
   const raw = process.env[name];
+  if (process.env.GITHUB_ACTIONS === "true") {
+    // Length only (never the value) — lets the run log distinguish "secret not
+    // passed to this job" from "secret is empty" or "secret is the wrong text".
+    console.log(
+      `${name}: ${raw === undefined ? "not set" : raw.trim() === "" ? "empty" : `${raw.length} chars`}`,
+    );
+  }
   if (raw === undefined || raw.trim() === "") return undefined;
   try {
     return JSON.parse(raw);
