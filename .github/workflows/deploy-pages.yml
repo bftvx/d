@@ -27,9 +27,6 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      # LG page credentials come from repository Actions secrets and are written
-      # into a generated, git-ignored module just for this build. Missing
-      # secrets are fine: the LG page then opens sites as plain links.
       # LG page credentials come from the Actions repository secret (or a
       # repository variable, which is also accepted because it is easy to add
       # the value there by mistake) and are written into a generated, git-ignored
