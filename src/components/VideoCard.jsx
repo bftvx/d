@@ -48,6 +48,44 @@ const IconTrash = () => (
   </svg>
 );
 
+// A key, for a website card that carries a saved credential.
+const IconKey = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="13"
+    height="13"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="M10.7 12.3 21 2" />
+    <path d="m16 7 3 3" />
+  </svg>
+);
+
+// Favicon of a site's host. Loading it may fail silently (many sites block
+// cross-origin image requests or do not serve /favicon.ico), in which case
+// the placeholder stays; it is never an error worth surfacing.
+function faviconUrl(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host ? `https://${host}/favicon.ico` : "";
+  } catch {
+    return "";
+  }
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return String(url || "");
+  }
+}
+
 // A video card. If the video has a thumbnail it is shown; otherwise the video
 // itself is embedded and plays right here on the page, as it did before.
 export default function VideoCard({
@@ -56,12 +94,23 @@ export default function VideoCard({
   accent,
   onRename,
   onDelete,
+  onOpen,
+  hasCredential = false,
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(video.title);
+  // A website card (the LG page) never embeds the site in an iframe: the play
+  // button opens it in a new tab instead. Its image is the row's thumbnail if
+  // it has one, else the site's favicon.
+  const isLink = !!video.isLink;
   // Candidate URLs for this video's still, most reliable first. Some stored
   // formats fail while others for the same file succeed, so we walk the list.
-  const sources = useMemo(() => imageSources(video.image), [video.image]);
+  const sources = useMemo(() => {
+    const list = imageSources(video.image);
+    if (!isLink) return list;
+    const fav = faviconUrl(video.url);
+    return fav ? [...list, fav] : list;
+  }, [video.image, video.url, isLink]);
   const [attempt, setAttempt] = useState(0);
 
   // "loading" -> "ready" | "failed" (failed = no thumbnail, fall back to player)
@@ -72,6 +121,14 @@ export default function VideoCard({
 
   const title = displayTitle(video);
   const meta = metaLabel(video);
+
+  // A website card (LG) hands the click to its page, which opens the site and
+  // carries the credential. A video card opens in a new tab as before.
+  function open() {
+    if (onOpen) onOpen(video);
+    else if (isLink) window.open(video.url, "_blank", "noopener,noreferrer");
+    else window.open(video.url, "_blank");
+  }
 
   // A new image on the same card (e.g. after a reload) starts from the top of
   // the candidate list again.
@@ -124,10 +181,24 @@ export default function VideoCard({
             loading="lazy"
             decoding="async"
             referrerPolicy={IMAGE_REFERRER_POLICY}
-            onClick={() => window.open(video.url, "_blank")}
+            onClick={open}
             onLoad={() => setImageState("ready")}
             onError={handleImageError}
           />
+        ) : isLink ? (
+          // Website without a usable image: a clickable placeholder, never an
+          // iframe (many sites refuse to be framed and would show an error).
+          <button
+            type="button"
+            className="link-placeholder"
+            onClick={open}
+            aria-label={`Open ${title}`}
+          >
+            <span className="link-placeholder-globe" aria-hidden="true">
+              🌐
+            </span>
+            <span className="link-placeholder-host">{hostOf(video.url)}</span>
+          </button>
         ) : (
           <iframe
             src={video.url}
@@ -177,18 +248,34 @@ export default function VideoCard({
 
         <div className="card-meta">
           <span className="meta-site">{meta}</span>
+          {hasCredential && (
+            <span className="cred-badge" title="Saved credential">
+              <IconKey /> Login
+            </span>
+          )}
         </div>
 
         <div className="actions">
-          <a
-            className="action-btn"
-            href={video.url}
-            target="_blank"
-            rel="noreferrer"
-            title="Open"
-          >
-            <IconPlay />
-          </a>
+          {onOpen ? (
+            <button
+              type="button"
+              className="action-btn"
+              title={hasCredential ? "Open (copies login)" : "Open"}
+              onClick={open}
+            >
+              <IconPlay />
+            </button>
+          ) : (
+            <a
+              className="action-btn"
+              href={video.url}
+              target="_blank"
+              rel="noreferrer"
+              title="Open"
+            >
+              <IconPlay />
+            </a>
+          )}
           <button
             type="button"
             className="action-btn"

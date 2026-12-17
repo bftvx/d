@@ -44,6 +44,14 @@ export const COLLECTIONS = [
     emoji: "📦",
     accent: "#a3e635",
   },
+  {
+    id: "LG",
+    title: "LG Collection",
+    short: "LG",
+    emoji: "🌐",
+    accent: "#14b8a6",
+    kind: "links",
+  },
 ];
 
 // A sheet row is only kept if it actually belongs to this collection, so a

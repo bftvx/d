@@ -1,18 +1,35 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PAGE_PASSWORD } from "../api";
 
-export default function LockScreen({ onUnlock, title = "This site is locked" }) {
+// Shared by the site-wide lock and the LG page lock. `check` lets a caller
+// verify against a value other than the default password (e.g. the hash of a
+// credential injected at build time).
+export default function LockScreen({
+  onUnlock,
+  title = "This site is locked",
+  message = "Enter the password to open the site. You only need to do this once per visit.",
+  check = (value) => value === PAGE_PASSWORD,
+}) {
   const [pw, setPw] = useState("");
   const [shake, setShake] = useState(false);
+  // Guards against a double submit: onUnlock may await something, and a second
+  // click while it runs must not unlock twice.
+  const busy = useRef(false);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    if (pw === PAGE_PASSWORD) {
-      onUnlock();
-    } else {
+    if (busy.current) return;
+    if (!(await check(pw))) {
       setShake(true);
       setPw("");
       setTimeout(() => setShake(false), 500);
+      return;
+    }
+    busy.current = true;
+    try {
+      await onUnlock();
+    } finally {
+      busy.current = false;
     }
   }
 
@@ -21,10 +38,7 @@ export default function LockScreen({ onUnlock, title = "This site is locked" }) 
       <div className={"lock-box" + (shake ? " shake" : "")}>
         <div className="lock-icon">🔒</div>
         <h2>{title}</h2>
-        <p className="muted">
-          Enter the password to open the site. You only need to do this once per
-          visit.
-        </p>
+        <p className="muted">{message}</p>
         <form onSubmit={submit}>
           <input
             type="password"

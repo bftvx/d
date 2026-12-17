@@ -225,6 +225,91 @@ body::after {
   font-size: 15px;
 }
 
+/* ============ WEBSITE CARD (LG) ============ */
+/* A website without either a thumbnail or a favicon: a clickable tile with the
+   host on it, never a framed site. */
+.link-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  background:
+    radial-gradient(
+      120% 90% at 20% 0%,
+      color-mix(in srgb, var(--accent) 55%, transparent),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #161827, #0b0c15);
+}
+
+.link-placeholder-globe {
+  font-size: 30px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.link-placeholder-host {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+
+/* Small "Login" tag on a website card that has a saved credential. */
+.cred-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 70%, white);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  white-space: nowrap;
+}
+
+.lg-warn {
+  color: #fcd34d;
+  font-size: 13px;
+}
+
+/* "Credential copied" status line above the grid. */
+.lg-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  animation: rise 0.3s ease both;
+}
+
+.lg-toast.error {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(220, 38, 38, 0.22);
+}
+
 
 
 /* ============ ADD PANEL ============ */

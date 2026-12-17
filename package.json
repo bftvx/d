@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node scripts/write-lg-secrets.mjs && vite",
+    "secrets": "node scripts/write-lg-secrets.mjs",
+    "build": "node scripts/write-lg-secrets.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

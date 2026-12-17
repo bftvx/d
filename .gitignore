@@ -10,3 +10,6 @@ shot-*.png
 .clasprc.json
 .clasp.json
 .deployment-id
+
+# LG page credentials, generated at build time from GitHub Actions secrets
+src/lgSecrets.generated.js

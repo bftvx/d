@@ -27,6 +27,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # LG page credentials come from repository Actions secrets and are written
+      # into a generated, git-ignored module just for this build. Missing
+      # secrets are fine: the LG page then opens sites as plain links.
+      - name: Generate LG secrets
+        env:
+          LG_CREDENTIALS: ${{ secrets.LG_CREDENTIALS }}
+          LG_SITES: ${{ secrets.LG_SITES }}
+        run: node scripts/write-lg-secrets.mjs
       - name: Build site
         run: npm run build
       - name: Upload Pages artifact

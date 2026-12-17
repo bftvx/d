@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import CollectionPage from "./pages/CollectionPage";
+import LinksPage from "./pages/LinksPage";
 import LockScreen from "./components/LockScreen";
 
 // Re-mounts CollectionPage whenever the collection changes, so no state
 // (videos, search, form input, scroll position) leaks between collections.
 function CollectionRoute() {
   const { id } = useParams();
+  // LG is the websites collection: same nav pill, its own page with its own
+  // lock and its own "add a website" form.
+  if (String(id || "").toLowerCase() === "lg") {
+    return <LinksPage key="LG" />;
+  }
   return <CollectionPage key={id} />;
 }
 
