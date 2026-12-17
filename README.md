@@ -12,14 +12,19 @@ A web page cannot type into another site's login form (cross-origin security), s
 
 Nothing secret is committed. The GitHub Pages workflow (`.github/workflows/deploy-pages.yml`) passes repository **Actions secrets** into the build:
 
-1. Repo → Settings → Secrets and variables → Actions → **New repository secret**.
+1. Repo → Settings → Secrets and variables → Actions → **Repository secrets** (not Environment secrets — the `github-pages` environment is only on the deploy job) → **New repository secret**. The workflow's **Generate LG secrets** step prints a `LG_CREDENTIALS is not set` warning annotation and lists the hosts it found, so the run log tells you whether the secret reached the build.
 
    `LG_CREDENTIALS` — JSON, either one object or an array of them:
 
    ```json
    [
      { "url": "https://example.com/login", "user": "me", "pass": "hunter2" },
-     { "host": "other.site", "title": "Other", "username": "x", "password": "y" }
+     {
+       "host": "other.site",
+       "title": "Other",
+       "username": "x",
+       "password": "y"
+     }
    ]
    ```
 
@@ -43,7 +48,14 @@ Remove-Item Env:LG_CREDENTIALS
 
 - Adding: `Add a website` — URL + optional name (stored in the same sheet, `Collection = LG`).
 - Cards: rename (double-click title), delete (delete password), search, refresh, **Surprise me** jumps to a random other collection.
-- Lock: the LG page has its own password prompt, separate from the site-wide one, shown the first time LG is opened in a browser tab session.
+- Lock: the LG page has its own password prompt, separate from the site-wide one, shown the first time LG is opened in a browser tab session. The password is **`1999`**. It is stored only as a SHA-256 hash (`LG_PASSWORD_HASH` in `src/api.js`); to change it:
+
+  ```powershell
+  node scripts/hash-password.mjs newpassword
+  ```
+
+  and paste the printed hash into `LG_PASSWORD_HASH`.
+
 - Website cards never embed the site in an iframe: a row's thumbnail/image is used when present, else the site's favicon, else a globe tile with the host. A missing favicon is not an error.
 
 ## Local development

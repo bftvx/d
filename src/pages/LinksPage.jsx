@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   COLLECTIONS,
+  LG_PASSWORD_HASH,
   addVideo,
   deleteVideo,
   displayTitle,
@@ -29,6 +30,21 @@ function isUnnamed(video) {
     .trim()
     .toLowerCase();
   return !title || title === "untitled";
+}
+
+// SHA-256 via Web Crypto (available on https and localhost). The LG password
+// is stored only as this hash, in src/api.js.
+async function sha256(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function checkLgPassword(value) {
+  if (!LG_PASSWORD_HASH) return false;
+  return (await sha256(value)) === LG_PASSWORD_HASH;
 }
 
 export default function LinksPage() {
@@ -172,6 +188,7 @@ export default function LinksPage() {
       <LockScreen
         title="LG is locked"
         message="Enter the LG password to open the websites list."
+        check={checkLgPassword}
         onUnlock={() => {
           sessionStorage.setItem("lg-unlocked", "yes");
           setUnlocked(true);

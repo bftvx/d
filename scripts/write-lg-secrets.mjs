@@ -35,9 +35,24 @@ const sites = parse("LG_SITES");
 if (credentials === undefined && sites === undefined) {
   if (fs.existsSync(out)) {
     fs.rmSync(out);
-    console.log("No LG_CREDENTIALS / LG_SITES set — removed generated secrets.");
+    console.log(
+      "No LG_CREDENTIALS / LG_SITES set — removed generated secrets.",
+    );
   } else {
-    console.log("No LG_CREDENTIALS / LG_SITES set — LG page will be plain links.");
+    console.log(
+      "No LG_CREDENTIALS / LG_SITES set — LG page will be plain links.",
+    );
+  }
+  if (process.env.GITHUB_ACTIONS === "true") {
+    // On CI an empty value is almost always a misconfiguration (secret not
+    // created, or created somewhere other than Repository secrets) and it is
+    // otherwise invisible in the build output. Make it a loud job annotation.
+    console.log(
+      "::warning title=LG credentials missing::LG_CREDENTIALS is not set for this build. " +
+        "Add it under Settings > Secrets and variables > Actions > Repository secrets, " +
+        'as JSON like [{"url":"https://example.com","user":"me","pass":"pw"}], ' +
+        "then re-run this workflow.",
+    );
   }
   process.exit(0);
 }
@@ -54,6 +69,28 @@ export default ${JSON.stringify(payload, null, 2)};
 `;
 
 fs.writeFileSync(out, source, "utf8");
+// Only counts and titles are printed: enough to confirm the right entries for
+// the right hosts arrived, without echoing any password into the build log.
+const describe = (list) =>
+  list
+    .map((e) => {
+      let host = "(global)";
+      try {
+        host = new URL(e.url || "").host || e.host || e.title || host;
+      } catch {
+        host = e.host || e.title || host;
+      }
+      const kind =
+        e.user || e.username || e.pass || e.password ? "[login]" : "[link]";
+      return `  - ${host} ${kind}`;
+    })
+    .join("\n");
 console.log(
   `Wrote src/lgSecrets.generated.js (${payload.credentials.length} credential(s), ${payload.sites.length} site(s)).`,
 );
+if (payload.credentials.length) {
+  console.log("LG_CREDENTIALS entry hosts:\n" + describe(payload.credentials));
+}
+if (payload.sites.length) {
+  console.log("LG_SITES entry hosts:\n" + describe(payload.sites));
+}

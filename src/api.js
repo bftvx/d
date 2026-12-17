@@ -7,6 +7,13 @@ export const API_URL =
 export const DELETE_PASSWORD = "00000";
 export const PAGE_PASSWORD = "12345";
 
+// LG page lock password. Stored as a SHA-256 hash so the plain value is not
+// sitting in the bundle; checked in LinksPage. To change it, run
+//   node scripts/hash-password.mjs <new password>
+// and paste the printed hash here.
+export const LG_PASSWORD_HASH =
+  "ce8457d59078a699acb70416f88155a96a906b7b7aad43708402e3a3bcc8a4b4"; // sha256("1999")
+
 // id must match the value stored in the sheet's "collection" column.
 export const COLLECTIONS = [
   {
